@@ -66,8 +66,9 @@ const (
 	// It outlasts an act step's own bound, which includes waiting for a
 	// person to confirm each send (review 41: the browser stopped at 20
 	// minutes while a send could wait 30) and to hand the browser back
-	// (review 52).
-	SessionTimeout = 5 * time.Hour
+	// (review 52), whether the step asked for them or they took the wheel
+	// themselves (roadmap 12.3).
+	SessionTimeout = 6*time.Hour + 30*time.Minute
 	StaleActAfter  = SessionTimeout + 10*time.Minute
 	// FrameWidth and FrameQuality are a frame's size and JPEG quality:
 	// browse's live frames' (a half-size viewport at quality 40).
@@ -545,6 +546,33 @@ const inWorlds = async (page, fn, arg, rects) => {
   }
 };`
 
+// CodeFieldJS, run by Playwright MCP's browser_run_code_unsafe (a tool no
+// model is given), answers "yes" if a frame of the page shows a field for
+// a one-time code, as the web says one: an input whose autocomplete names
+// one-time-code, in the document or an open shadow root, that is rendered
+// (not hidden, and with a box); else "no" (roadmap 12.3: pirn's rule that
+// stops a step for a person). It is read in an isolated world of every
+// frame (worldsJS), never in the page's own script: a page that replaces
+// its querySelectorAll or getAttribute changes nothing. The page still
+// writes its own fields, so the most it can do is have one read: the
+// answer only ever makes a step pause.
+var CodeFieldJS = "async (page) => { " + worldsJS + codeFieldJS + " }"
+
+const codeFieldJS = `
+  const probe = (() => {
+    const roots = [document];
+    while (roots.length) {
+      const root = roots.pop();
+      for (const e of root.querySelectorAll("*")) {
+        if (e.shadowRoot) roots.push(e.shadowRoot);
+        if (e.tagName !== "INPUT" || (e.getAttribute("type") || "").toLowerCase() === "hidden") continue;
+        if (/(^|\s)one-time-code(\s|$)/i.test(e.getAttribute("autocomplete") || "") && e.getClientRects().length > 0) return true;
+      }
+    }
+    return false;
+  }).toString();
+  return (await inWorlds(page, probe, null, false)).values.some((v) => v === true) ? "yes" : "no";`
+
 // keys are the named keys a person may press while driving; any other
 // key is one printable character, typed.
 var keys = map[string]bool{"Enter": true, "Tab": true, "Shift+Tab": true, "Backspace": true, "Delete": true, "Escape": true,
@@ -645,6 +673,58 @@ func KeyJS(key string) (string, error) {
 	}
 	return "async (page) => { if (!page.context().__heedleHold) throw new Error(\"no hold\"); " + personField + " const read = " + read + "; let before = await read(false); const mark = " + mark + "; if (mark) before = await read(true); " + open + " " + leave + " " + do +
 		" const after = await field(mark).catch(() => null); return { before: before && before.v, after: after && after.v }; }", nil
+}
+
+// MaxScroll bounds one turn of a person's mouse wheel, each way, in CSS
+// pixels: a few screens. MaxPaste bounds what they paste at once, in bytes.
+const (
+	MaxScroll = 4 * Height
+	MaxPaste  = MaxTypedValue
+)
+
+// ScrollJS is a person's turn of the mouse wheel over (x, y) on the page,
+// by (dx, dy) CSS pixels, as DevTools input events (Playwright's mouse)
+// (roadmap 12.3). It opens nothing: what a page sends because it was
+// scrolled is held, as with Claude driving. A point off the page, a turn
+// of nothing or one past MaxScroll is refused.
+func ScrollJS(x, y, dx, dy int) (string, error) {
+	if x < 0 || y < 0 || x >= Width || y >= Height || dx < -MaxScroll || dx > MaxScroll || dy < -MaxScroll || dy > MaxScroll || (dx == 0 && dy == 0) {
+		return "", fmt.Errorf("%w: not a scroll a person can make here", ErrInvalid)
+	}
+	return fmt.Sprintf("async (page) => { if (!page.context().__heedleHold) throw new Error(\"no hold\"); await page.mouse.move(%d, %d); await page.mouse.wheel(%d, %d); return \"scrolled\"; }", x, y, dx, dy), nil
+}
+
+// IsPaste says whether text is something a person may paste while
+// driving: 1 to MaxPaste bytes of valid text, every character printable,
+// a space of any width or a new line.
+func IsPaste(text string) bool {
+	if text == "" || len(text) > MaxPaste || !utf8.ValidString(text) {
+		return false
+	}
+	for _, r := range text {
+		if r != '\n' && !unicode.IsPrint(r) && !unicode.Is(unicode.Zs, r) {
+			return false
+		}
+	}
+	return true
+}
+
+// PasteJS is text a person pastes (IsPaste) into the focused field, as
+// typed by them (roadmap 12.3): Playwright's keyboard.insertText, an input
+// event with no key pressed, so nothing in the text moves the focus or
+// sends a form, and it reaches the page's script only as a string
+// literal. Like a key that edits, it marks the field it goes to, before
+// and after, so every later frame masks it, and answers {before, after},
+// so pirn hides what the field holds. The focused field must be one that
+// takes text, and readable first, or nothing is pasted: what is pasted is
+// always hidden. Like a character typed, it opens nothing.
+func PasteJS(text string) (string, error) {
+	if !IsPaste(text) {
+		return "", fmt.Errorf("%w: not text a person can paste here", ErrInvalid)
+	}
+	return "async (page) => { if (!page.context().__heedleHold) throw new Error(\"no hold\"); " + personField +
+		" let before = await field(false); if (!before || !before.text) throw new Error(\"no field to paste into\"); before = await field(true);" +
+		" await page.keyboard.insertText(" + jsonText(text) + "); const after = await field(true).catch(() => null); return { before: before && before.v, after: after && after.v }; }", nil
 }
 
 // ShotJSFor's script, run by Playwright MCP's browser_run_code_unsafe,
