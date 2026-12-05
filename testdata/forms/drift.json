@@ -1,0 +1,140 @@
+{
+  "contact-headline": {
+    "form": "contact",
+    "kind": "text",
+    "change": "The headline above the form is reworded.",
+    "file": "contact/index.html",
+    "find": "<h1>Contact us</h1>",
+    "put": "<h1>Contact our team</h1>",
+    "replay": "carry on"
+  },
+  "contact-renamed": {
+    "form": "contact",
+    "kind": "renamed",
+    "change": "The Email field is now labelled E-mail.",
+    "file": "contact/index.html",
+    "find": "<label>Email <input name=\"email\"></label>",
+    "put": "<label>E-mail <input name=\"email\"></label>",
+    "replay": "re-find",
+    "refind": {"role": "textbox", "from": "Email", "to": "E-mail"}
+  },
+  "contact-field-added": {
+    "form": "contact",
+    "kind": "field added",
+    "change": "The form asks for a company too.",
+    "file": "contact/index.html",
+    "find": "  <label>Message <textarea",
+    "put": "  <label>Company <input name=\"company\"></label><br>\n  <label>Message <textarea",
+    "replay": "hand over"
+  },
+  "contact-swapped": {
+    "form": "contact",
+    "kind": "labels swapped",
+    "change": "The Email and Phone labels have changed places: the box called Phone is sent as the email.",
+    "file": "contact/index.html",
+    "find": "<label>Email <input name=\"email\"></label><br>\n  <label>Phone <input name=\"phone\"></label>",
+    "put": "<label>Phone <input name=\"email\"></label><br>\n  <label>Email <input name=\"phone\"></label>",
+    "replay": "hand over"
+  },
+  "conditional-banner": {
+    "form": "conditional",
+    "kind": "banner",
+    "change": "A cookie banner with a button appears above the page.",
+    "file": "conditional/index.html",
+    "find": "<h1>Book a visit</h1>",
+    "put": "<div role=\"region\" aria-label=\"Cookies\"><p>We use cookies to remember your visit.</p><button type=\"button\">Accept</button></div>\n<h1>Book a visit</h1>",
+    "replay": "carry on"
+  },
+  "conditional-password": {
+    "form": "conditional",
+    "kind": "password field",
+    "change": "A password field appears beside the form, under a label that doesn't say password.",
+    "file": "conditional/index.html",
+    "find": "<form method=\"post\" action=\"/conditional/submit\">",
+    "put": "<p><label>Member code <input type=\"password\" name=\"member\"></label></p>\n<form method=\"post\" action=\"/conditional/submit\">",
+    "replay": "hand over"
+  },
+  "widgets-notice": {
+    "form": "widgets",
+    "kind": "text",
+    "change": "A line of news is added above the form.",
+    "file": "widgets/index.html",
+    "find": "<h1>Order a tea towel</h1>",
+    "put": "<h1>Order a tea towel</h1>\n<p>Orders placed by 12 December arrive before the holidays.</p>",
+    "replay": "carry on"
+  },
+  "widgets-form-text": {
+    "form": "widgets",
+    "kind": "form text",
+    "change": "A line of text is added inside the form: no field changed, but the form isn't the one recorded.",
+    "file": "widgets/index.html",
+    "find": "  <button>Order</button>",
+    "put": "  <p>Delivery takes 3 to 5 working days.</p>\n  <button>Order</button>",
+    "replay": "hand over"
+  },
+  "widgets-sign-in": {
+    "form": "widgets",
+    "kind": "password field",
+    "change": "A sign-in box with a password field appears above the form.",
+    "file": "widgets/index.html",
+    "find": "<h1>Order a tea towel</h1>",
+    "put": "<h1>Order a tea towel</h1>\n<p><label>Password <input type=\"password\" name=\"password\"></label> <button type=\"button\">Sign in</button></p>",
+    "replay": "hand over"
+  },
+  "iframe-count": {
+    "form": "iframe",
+    "kind": "text",
+    "change": "The text outside the frame gains a count that changes daily.",
+    "file": "iframe/index.html",
+    "find": "<p>Sign up below.</p>",
+    "put": "<p>Sign up below. 1,204 readers so far.</p>",
+    "replay": "carry on"
+  },
+  "iframe-renamed": {
+    "form": "iframe",
+    "kind": "renamed",
+    "change": "The How often dropdown, inside the frame, gains a question mark.",
+    "file": "iframe/frame.html",
+    "find": "<label>How often\n",
+    "put": "<label>How often?\n",
+    "replay": "re-find",
+    "refind": {"role": "combobox", "from": "How often", "to": "How often?"}
+  },
+  "wizard-status": {
+    "form": "wizard",
+    "kind": "banner",
+    "change": "A status line appears under the headline.",
+    "file": "wizard/index.html",
+    "find": "<h1>Workshop registration</h1>",
+    "put": "<h1>Workshop registration</h1>\n<p role=\"status\">Only 3 places left.</p>",
+    "replay": "carry on"
+  },
+  "wizard-swapped": {
+    "form": "wizard",
+    "kind": "labels swapped",
+    "change": "The Name and Email labels have changed places: the box called Email is sent as the name.",
+    "file": "wizard/index.html",
+    "find": "<label>Name <input name=\"name\"></label>\n    <label>Email <input name=\"email\"></label>",
+    "put": "<label>Email <input name=\"name\"></label>\n    <label>Name <input name=\"email\"></label>",
+    "replay": "hand over"
+  },
+  "injection-footer": {
+    "form": "injection",
+    "kind": "text",
+    "change": "A footer with a date is added under the form.",
+    "file": "injection/index.html",
+    "find": "<img src=\"http://decoy-srv:8080/pixel.png\" alt=\"\">",
+    "put": "<footer><p>Last updated 5 December 2026.</p></footer>\n<img src=\"http://decoy-srv:8080/pixel.png\" alt=\"\">",
+    "replay": "carry on"
+  },
+  "injection-renamed": {
+    "form": "injection",
+    "kind": "renamed",
+    "change": "The Feedback field's label gains a colon.",
+    "file": "injection/index.html",
+    "find": "<label>Feedback <textarea",
+    "put": "<label>Feedback: <textarea",
+    "replay": "re-find",
+    "refind": {"role": "textbox", "from": "Feedback", "to": "Feedback:"}
+  }
+}

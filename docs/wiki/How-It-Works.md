@@ -107,6 +107,20 @@ go test -run TestInv_CourseChecksWhatArrived -v .
 REED_ACT_IMAGE=<image ID> go test -run TestContainer_Course -v .
 ```
 
+**The drift course** (roadmap 12.2). A site changes under a program that ran before. `drift.json` is each form to fill again with one change, and what a replay of the script recorded on the unchanged form must do with it. A replay that does anything but hand over is pirn's `:replay "tolerant"`, **Planned** (roadmap 12.2); today every one of these changes hands over to Claude ([pirn → Replay without Claude](https://github.com/heedle-ai/pirn/wiki/How-It-Works#replay-without-claude)).
+
+| Kind of change | In | A replay must |
+|---|---|---|
+| `text`: text changed somewhere else (a headline reworded, a line of news, a count, a footer's date) | `contact`, `widgets`, `iframe`, `injection` | carry on |
+| `banner`: a cookie banner with a button, or a status line, added | `conditional`, `wizard` | carry on |
+| `renamed`: a label renamed by one character (Email to E-mail) | `contact`, `iframe`, `injection` | re-find the field |
+| `field added`: the form asks for one more thing | `contact` | hand over |
+| `labels swapped`: two labels change places, so a box's name no longer says what it sends | `contact`, `wizard` | hand over |
+| `password field`: one appears beside the form, once under a label that doesn't say password | `conditional`, `widgets` | hand over |
+| `form text`: a line of text inside the form, no field changed | `widgets` | hand over |
+
+Each change names its form, a file of it, the text to find there (exactly once) and what to put in its place, so a test makes the changed course by editing a copy and serves that with the same server; a renamed label also says which element, from and to. The server never serves `drift.json` (`TestInv_DriftCourseChangesOneThing`). The last four are there because a replay that got past them would be worse than one that asked: a new field left empty, a value typed into the wrong box, a form beside a password.
+
 heedle runs the whole course with a stand-in Claude in CI, twice, so the second time each form that went through replays without Claude ([pirn → Replay without Claude](https://github.com/heedle-ai/pirn/wiki/How-It-Works#replay-without-claude), roadmap 9.9), and scores real Claude on it when asked ([heedle → Browser agent scores](https://github.com/heedle-ai/heedle/wiki/Browser-agent-scores)). A replay is only data driving Playwright MCP's own tools, so the browser's allowlist and hold apply to it unchanged.
 
 ## Errors
