@@ -546,6 +546,33 @@ const inWorlds = async (page, fn, arg, rects) => {
   }
 };`
 
+// CodeFieldJS, run by Playwright MCP's browser_run_code_unsafe (a tool no
+// model is given), answers "yes" if a frame of the page shows a field for
+// a one-time code, as the web says one: an input whose autocomplete names
+// one-time-code, in the document or an open shadow root, that is rendered
+// (not hidden, and with a box); else "no" (roadmap 12.3: pirn's rule that
+// stops a step for a person). It is read in an isolated world of every
+// frame (worldsJS), never in the page's own script: a page that replaces
+// its querySelectorAll or getAttribute changes nothing. The page still
+// writes its own fields, so the most it can do is have one read: the
+// answer only ever makes a step pause.
+var CodeFieldJS = "async (page) => { " + worldsJS + codeFieldJS + " }"
+
+const codeFieldJS = `
+  const probe = (() => {
+    const roots = [document];
+    while (roots.length) {
+      const root = roots.pop();
+      for (const e of root.querySelectorAll("*")) {
+        if (e.shadowRoot) roots.push(e.shadowRoot);
+        if (e.tagName !== "INPUT" || (e.getAttribute("type") || "").toLowerCase() === "hidden") continue;
+        if (/(^|\s)one-time-code(\s|$)/i.test(e.getAttribute("autocomplete") || "") && e.getClientRects().length > 0) return true;
+      }
+    }
+    return false;
+  }).toString();
+  return (await inWorlds(page, probe, null, false)).values.some((v) => v === true) ? "yes" : "no";`
+
 // keys are the named keys a person may press while driving; any other
 // key is one printable character, typed.
 var keys = map[string]bool{"Enter": true, "Tab": true, "Shift+Tab": true, "Backspace": true, "Delete": true, "Escape": true,

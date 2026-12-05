@@ -450,6 +450,28 @@ func TestInv_PersonInputIsOnlyKeysAndClicks(t *testing.T) {
 	}
 }
 
+// TestInv_CodeFieldIsReadOutsideThePage: the script that says whether a
+// page shows a field for a one-time code reads every frame in an isolated
+// world (worldsJS's inWorlds), as masking does, and never runs anything in
+// the page's own script; it changes nothing in the page or the hold, and
+// answers only yes or no, so all it can do is have a step pause (roadmap
+// 12.3).
+func TestInv_CodeFieldIsReadOutsideThePage(t *testing.T) {
+	js := reed.CodeFieldJS
+	if !strings.Contains(js, "inWorlds(page, probe, null, false)") || !strings.Contains(js, "Page.createIsolatedWorld") || !strings.Contains(js, `one-time-code`) {
+		t.Fatalf("not read in an isolated world of every frame: %s", js)
+	}
+	rule := js[strings.Index(js, "const probe = (() => {"):]
+	for _, bad := range []string{"page.evaluate", ".evaluate(", "addInitScript", "exposeFunction", "__heedleHold", "setAttribute", ".click(", "keyboard", "mouse", ".fill(", "route(", "fetch("} {
+		if strings.Contains(rule, bad) {
+			t.Errorf("the rule's script has %q: it may only read", bad)
+		}
+	}
+	if !strings.HasSuffix(strings.TrimSpace(rule), `? "yes" : "no"; }`) {
+		t.Errorf("it answers more than yes or no: %s", rule)
+	}
+}
+
 // TestInv_ShotOfPaintsEveryBox: ShotOf paints every box a ShotJSFor call
 // names over its screenshot, a little larger than the box, and nothing
 // else; an answer that isn't a screenshot with its boxes, or names too
