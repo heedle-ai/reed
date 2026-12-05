@@ -372,10 +372,12 @@ func TestInv_ActSessionsEndWithClose(t *testing.T) {
 
 // TestInv_ActBrowserOutlastsTheStep: an act session's browser outlasts an
 // act step waiting on every send it may (pirn: a 10-minute budget, up to
-// 5 sends each waiting up to 30 minutes, and 5 minutes' grace), and a
-// running session is never swept. (Review 41.)
+// 5 sends each waiting up to 30 minutes, and 5 minutes' grace), on every
+// hand-over it may ask for (3, review 52) and on every time the person may
+// take the wheel themselves (3, roadmap 12.3), and a running session is
+// never swept. (Review 41.)
 func TestInv_ActBrowserOutlastsTheStep(t *testing.T) {
-	if step := 10*time.Minute + (5+3)*30*time.Minute + 5*time.Minute; reed.SessionTimeout <= step || reed.StaleActAfter <= reed.SessionTimeout {
+	if step := 10*time.Minute + (5+3+3)*30*time.Minute + 5*time.Minute; reed.SessionTimeout <= step || reed.StaleActAfter <= reed.SessionTimeout {
 		t.Errorf("SessionTimeout %v, StaleActAfter %v, a step up to %v", reed.SessionTimeout, reed.StaleActAfter, step)
 	}
 }

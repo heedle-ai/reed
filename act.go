@@ -66,8 +66,9 @@ const (
 	// It outlasts an act step's own bound, which includes waiting for a
 	// person to confirm each send (review 41: the browser stopped at 20
 	// minutes while a send could wait 30) and to hand the browser back
-	// (review 52).
-	SessionTimeout = 5 * time.Hour
+	// (review 52), whether the step asked for them or they took the wheel
+	// themselves (roadmap 12.3).
+	SessionTimeout = 6*time.Hour + 30*time.Minute
 	StaleActAfter  = SessionTimeout + 10*time.Minute
 	// FrameWidth and FrameQuality are a frame's size and JPEG quality:
 	// browse's live frames' (a half-size viewport at quality 40).
