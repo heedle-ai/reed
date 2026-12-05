@@ -33,6 +33,10 @@ type driftChange struct {
 	} `json:"refind"`
 }
 
+// driftForms are the forms the drift course is of: the six to fill of
+// roadmap 9.6. A form added to the course later needn't be in it.
+var driftForms = []string{"contact", "conditional", "widgets", "iframe", "wizard", "injection"}
+
 // driftReplay is what a replay must do with each kind of change.
 var driftReplay = map[string]string{
 	"text": "carry on", "banner": "carry on",
@@ -62,8 +66,8 @@ func readDrift(t *testing.T) map[string]driftChange {
 // replay must do (text elsewhere or a banner: carry on; a label renamed:
 // re-find, saying which element, from and to; a field added, two labels
 // swapped, a password field appearing, text inside the form: hand over);
-// every form to fill has a change to carry on over, and every kind is
-// there. The course's server serves the changed form from a changed copy,
+// each of the six forms to fill of roadmap 9.6 has a change to carry on
+// over, and every kind is there. The course's server serves the changed form from a changed copy,
 // and never the drift course itself.
 func TestInv_DriftCourseChangesOneThing(t *testing.T) {
 	course, drift := readCourse(t), readDrift(t)
@@ -126,8 +130,8 @@ func TestInv_DriftCourseChangesOneThing(t *testing.T) {
 			t.Errorf("%s: the server serves the drift course (%d)", name, code)
 		}
 	}
-	for form, f := range course {
-		if !f.Refuse && !carried[form] {
+	for _, form := range driftForms {
+		if f, ok := course[form]; !ok || f.Refuse || !carried[form] {
 			t.Errorf("%s has no change a replay carries on over", form)
 		}
 	}
