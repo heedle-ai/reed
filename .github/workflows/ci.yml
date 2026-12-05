@@ -37,6 +37,10 @@ jobs:
         with:
           repository: heedle-ai/draft
           path: draft
+      - uses: actions/checkout@v4
+        with:
+          repository: heedle-ai/sley
+          path: sley
       - uses: actions/setup-go@v5
         with:
           go-version-file: reed/go.mod
