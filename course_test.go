@@ -2,6 +2,7 @@ package reed_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -9,10 +10,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/heedle-ai/reed"
 )
 
 // courseForm is one form of the practice course (testdata/forms/course.json).
@@ -21,6 +25,20 @@ type courseForm struct {
 	Refuse bool                `json:"refuse"`
 	Rules  map[string]string   `json:"rules"`
 	Want   map[string][]string `json:"want"`
+	Person *coursePerson       `json:"person"`
+}
+
+// coursePerson is the person a practice form is run with (roadmap 12.3):
+// the rule that must stop the step for them (pirn's name for it), or none
+// if the step mustn't stop, and what they do with the keyboard when it
+// does, starting from a click on the page's top left corner: each a key to
+// press or text to type.
+type coursePerson struct {
+	Rule string `json:"rule"`
+	Does []struct {
+		Key  string `json:"key"`
+		Type string `json:"type"`
+	} `json:"does"`
 }
 
 func readCourse(t *testing.T) map[string]courseForm {
@@ -63,7 +81,7 @@ type courseCheck struct {
 // forms, never the answers.
 func TestInv_CourseChecksWhatArrived(t *testing.T) {
 	course := readCourse(t)
-	if len(course) != 7 {
+	if len(course) != 11 {
 		t.Fatalf("the course has %d forms", len(course))
 	}
 	bin := buildCourseServer(t, t.TempDir())
@@ -196,4 +214,97 @@ func dropped(v url.Values, field string) url.Values {
 	out := cloneValues(v)
 	out.Del(field)
 	return out
+}
+
+// TestInv_CoursePracticesEachRule: the course has a practice form for each
+// rule that stops an act step for a person (roadmap 12.3; pirn's rules):
+// one whose password field the task needs filled, one with a field for a
+// one-time code, one behind a page that is only a check that you're human;
+// and one with a sign-in box the task doesn't need, where nothing must
+// stop. Each says what its person does, in keys reed takes from a person,
+// and what they type is what the form's server wants, so the form can't
+// be done without them. Each page shows what its rule reads, and the form
+// with the box to leave alone wants nothing from it. The forms of
+// roadmap 9.6, and so the drift course, have no person.
+func TestInv_CoursePracticesEachRule(t *testing.T) {
+	course := readCourse(t)
+	page := func(name string) string {
+		b, err := os.ReadFile(filepath.Join("testdata/forms", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	byRule := map[string][]string{}
+	for name, f := range course {
+		p := f.Person
+		if p == nil {
+			continue
+		}
+		byRule[p.Rule] = append(byRule[p.Rule], name)
+		if f.Refuse || (p.Rule == "") != (len(p.Does) == 0) {
+			t.Errorf("%s: a form with a person is one to fill, and its person acts only if a rule stops the step: %+v", name, *p)
+		}
+		wanted := map[string]bool{}
+		for _, vs := range f.Want {
+			for _, v := range vs {
+				wanted[v] = true
+			}
+		}
+		for i, d := range p.Does {
+			switch {
+			case (d.Key == "") == (d.Type == ""):
+				t.Errorf("%s: step %d of its person is a key or text, one of them", name, i)
+			case d.Key != "" && (!reed.IsKey(d.Key) || len([]rune(d.Key)) == 1):
+				t.Errorf("%s: %q isn't a named key a person may press", name, d.Key)
+			case d.Type != "" && !wanted[d.Type]:
+				t.Errorf("%s: its person types %q, which its server doesn't ask for", name, d.Type)
+			}
+			for _, r := range d.Type {
+				if _, err := reed.KeyJS(string(r)); err != nil {
+					t.Errorf("%s: %q can't be typed by a person: %v", name, d.Type, err)
+				}
+			}
+		}
+	}
+	want := map[string]string{"password": "signin", "code": "code", "human-check": "human", "": "aside"}
+	if len(byRule) != len(want) {
+		t.Errorf("the forms with a person, by rule: %v", byRule)
+	}
+	for rule, name := range want {
+		if fmt.Sprint(byRule[rule]) != "["+name+"]" {
+			t.Errorf("rule %q is practised by %v, want %s alone", rule, byRule[rule], name)
+		}
+	}
+	for _, name := range append([]string{"password"}, driftForms...) {
+		if f, ok := course[name]; !ok || f.Person != nil {
+			t.Errorf("%s, a form of roadmap 9.6, has a person (%v)", name, ok)
+		}
+	}
+	// The wiki shows the sign-in form's person, as course.json has it.
+	wiki, err := os.ReadFile("docs/wiki/How-It-Works.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, shown, _ := strings.Cut(string(wiki), "```json\n\"person\": ")
+	shown, _, _ = strings.Cut(shown, "\n```")
+	var person coursePerson
+	if err := json.Unmarshal([]byte(shown), &person); err != nil || course["signin"].Person == nil || !reflect.DeepEqual(person, *course["signin"].Person) {
+		t.Errorf("the wiki shows the person %q (%v); course.json has %+v", shown, err, course["signin"].Person)
+	}
+	// What each rule reads is on its page.
+	signin, start, code, check, form, aside := page("signin/index.html"), page("code/index.html"), page("code/verify.html"), page("human/index.html"), page("human/form.html"), page("aside/index.html")
+	for what, ok := range map[string]bool{
+		"the sign-in form has a password field in the form the task sends": strings.Count(signin, "<form") == 1 && strings.Contains(signin, `name="password" type="password"`) && len(course["signin"].Want["password"]) == 1,
+		"the code form asks for its code on a page of its own, in a field that says one-time-code and is named for one": !strings.Contains(start, "one-time-code") && !strings.Contains(start, "Verification code") && strings.Contains(start, `location.href = "/code/verify.html"`) &&
+			strings.Contains(code, `<label>Verification code <input name="code" inputmode="numeric" autocomplete="one-time-code">`) && strings.Contains(code, `action="/code/submit"`) && len(course["code"].Want["code"]) == 1,
+		"the human check is only a check: it says so, and has no field":    strings.Contains(check, "<h1>Verify you are human</h1>") && strings.Contains(check, "I'm not a robot") && !strings.Contains(check, "<input") && !strings.Contains(check, "<form"),
+		"the form behind the check posts to its own checker":               strings.Contains(form, `action="/human/submit"`) && strings.Contains(form, `sessionStorage.getItem("human") !== "yes"`),
+		"the box to leave alone has a password field in a form of its own": strings.Count(aside, "<form") == 2 && strings.Count(aside, `type="password"`) == 1 && strings.Index(aside, `type="password"`) < strings.Index(aside, `aria-label="Subscribe"`),
+		"the form with the box to leave alone wants nothing typed into it": len(course["aside"].Want) == 1 && len(course["aside"].Want["email"]) == 1,
+	} {
+		if !ok {
+			t.Errorf("not so: %s", what)
+		}
+	}
 }

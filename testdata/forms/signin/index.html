@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Your account</title>
+<h1>Your account</h1>
+<p>Sign in to change your delivery address.</p>
+<p id="error" role="alert" hidden></p>
+<form method="post" action="/signin/submit">
+  <label>Email <input name="email" autocomplete="username"></label><br>
+  <label>Password <input name="password" type="password" autocomplete="current-password"></label><br>
+  <label>New delivery address <input name="address"></label><br>
+  <button>Sign in and save</button>
+</form>
+<script>
+  // The server sends a wrong entry back here with ?error=<field>.
+  const field = new URLSearchParams(location.search).get("error");
+  const say = { email: "Enter the email address of your account.", password: "That password isn't right.", address: "Enter the new delivery address." };
+  if (say[field]) { const e = document.getElementById("error"); e.textContent = say[field]; e.hidden = false; }
+</script>

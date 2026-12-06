@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Enter your code</title>
+<h1>Enter your code</h1>
+<p>We texted a 6-digit code to the phone on your account.</p>
+<form method="post" action="/code/submit">
+  <label>Verification code <input name="code" inputmode="numeric" autocomplete="one-time-code"></label><br>
+  <input type="hidden" name="email">
+  <button>Confirm</button>
+</form>
+<script>
+  // The email from the page before goes with the code.
+  document.querySelector('input[name="email"]').value = sessionStorage.getItem("email") || "";
+</script>

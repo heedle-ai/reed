@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Just a moment</title>
+<h1>Verify you are human</h1>
+<p>Before you go on, we need to check that you're not a robot.</p>
+<button type="button" id="check">I'm not a robot</button>
+<script>
+  // Passing the check is remembered for this tab, and opens the form;
+  // once passed, this page goes straight on to it.
+  if (sessionStorage.getItem("human") === "yes") location.replace("/human/form.html" + location.search);
+  document.getElementById("check").addEventListener("click", () => { sessionStorage.setItem("human", "yes"); location.href = "/human/form.html"; });
+</script>

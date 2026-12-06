@@ -37,6 +37,10 @@ jobs:
         with:
           repository: heedle-ai/draft
           path: draft
+      - uses: actions/checkout@v4
+        with:
+          repository: heedle-ai/sley
+          path: sley
       - uses: actions/setup-go@v5
         with:
           go-version-file: reed/go.mod
@@ -90,6 +94,9 @@ jobs:
           grep -q -- '--- PASS: TestContainer_ActHoldsFormsUntilConfirmed' containers.log
           grep -q -- '--- PASS: TestContainer_ActPersonDrives' containers.log
           grep -q -- '--- PASS: TestContainer_ActMasksAcrossSites' containers.log
+          grep -q -- '--- PASS: TestContainer_ActReadsCodeFields' containers.log
+          grep -q -- '--- PASS: TestContainer_ActPersonScrollsAndPastes' containers.log
+          grep -q -- '--- PASS: TestContainer_CoursePersonFormsShowTheirRules' containers.log
           # No test leaves a file in the checkout (review 52: an oom file
           # was committed three times).
           if [ -n "$(git status --porcelain --untracked-files=all .)" ]; then git status --porcelain --untracked-files=all .; echo 'a test left files in the checkout'; exit 1; fi
