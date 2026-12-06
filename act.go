@@ -558,6 +558,14 @@ const inWorlds = async (page, fn, arg, rects) => {
 // answer only ever makes a step pause.
 var CodeFieldJS = "async (page) => { " + worldsJS + codeFieldJS + " }"
 
+// CodeField says whether answer, Playwright MCP's answer to CodeFieldJS, is
+// yes. It reads the answer's "### Result" section alone: the answer also
+// holds the code that ran ("### Ran Playwright code"), which spells both
+// "yes" and "no", so looking for the word anywhere says yes on every page.
+func CodeField(answer string) bool {
+	return strings.HasPrefix(answer, "### Result\n\"yes\"\n")
+}
+
 const codeFieldJS = `
   const probe = (() => {
     const roots = [document];

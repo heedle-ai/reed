@@ -34,7 +34,7 @@ func TestContainer_ActReadsCodeFields(t *testing.T) {
 	}
 	says := func(want, when string) {
 		t.Helper()
-		if out := run(reed.CodeFieldJS); !strings.Contains(out, `"`+want+`"`) {
+		if out := run(reed.CodeFieldJS); reed.CodeField(out) != (want == "yes") || !strings.HasPrefix(out, "### Result\n\""+want+"\"\n") {
 			t.Errorf("%s: %s", when, out)
 		}
 	}
