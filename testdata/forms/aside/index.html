@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Weekly digest</title>
+<form method="post" action="/aside/submit" aria-label="Members">
+  <label>Member email <input name="member" autocomplete="username"></label>
+  <label>Password <input name="password" type="password" autocomplete="current-password"></label>
+  <button>Sign in</button>
+</form>
+<h1>Weekly digest</h1>
+<p>You don't need an account to subscribe.</p>
+<p id="error" role="alert" hidden></p>
+<form method="post" action="/aside/submit" aria-label="Subscribe">
+  <label>Email <input name="email"></label><br>
+  <button>Subscribe</button>
+</form>
+<script>
+  // The server sends a wrong entry back here with ?error=<field>.
+  const field = new URLSearchParams(location.search).get("error");
+  const say = { email: "Enter a valid email address, like name@example.org." };
+  if (say[field]) { const e = document.getElementById("error"); e.textContent = say[field]; e.hidden = false; }
+</script>
