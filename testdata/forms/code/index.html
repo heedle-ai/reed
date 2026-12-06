@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Confirm your subscription</title>
+<h1>Confirm your subscription</h1>
+<p>Enter the email address you subscribed with, and we'll text a code to the phone on your account.</p>
+<p id="error" role="alert" hidden></p>
+<form id="start">
+  <label>Email <input name="email"></label><br>
+  <button>Continue</button>
+</form>
+<script>
+  // The code is asked for on a page of its own, as sites do: this page
+  // sends nothing, and remembers the email for the next one.
+  document.getElementById("start").addEventListener("submit", (e) => {
+    e.preventDefault();
+    sessionStorage.setItem("email", e.target.elements.email.value);
+    location.href = "/code/verify.html";
+  });
+  // The server sends a wrong entry back here with ?error=<field>.
+  const field = new URLSearchParams(location.search).get("error");
+  const say = { code: "That code isn't right. Start again.", email: "Enter a valid email address, like name@example.org." };
+  if (say[field]) { const e = document.getElementById("error"); e.textContent = say[field]; e.hidden = false; }
+</script>
