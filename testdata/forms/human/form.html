@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Join the waiting list</title>
+<script>
+  // Not without the check: back to it.
+  if (sessionStorage.getItem("human") !== "yes") location.replace("/human/");
+</script>
+<h1>Join the waiting list</h1>
+<p id="error" role="alert" hidden></p>
+<form method="post" action="/human/submit">
+  <label>Name <input name="name"></label><br>
+  <label>Email <input name="email"></label><br>
+  <button>Join</button>
+</form>
+<script>
+  // The server sends a wrong entry back to the form's folder with
+  // ?error=<field>; the check there is already passed, so it comes here.
+  const field = new URLSearchParams(location.search).get("error");
+  const say = { name: "Enter your name.", email: "Enter a valid email address, like name@example.org." };
+  if (say[field]) { const e = document.getElementById("error"); e.textContent = say[field]; e.hidden = false; }
+</script>
