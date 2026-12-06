@@ -68,7 +68,7 @@ func TestContainer_CoursePersonFormsShowTheirRules(t *testing.T) {
 			}
 		}
 	}
-	codeField := func() bool { return strings.Contains(run(reed.CodeFieldJS, nil), `"yes"`) }
+	codeField := func() bool { return reed.CodeField(run(reed.CodeFieldJS, nil)) }
 	field := func(snap, name string) string { // the snapshot's line for the text field of that name
 		return regexp.MustCompile(`(?m)^\s*- textbox "` + regexp.QuoteMeta(name) + `"[^\n]*$`).FindString(snap)
 	}
